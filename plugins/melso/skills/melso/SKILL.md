@@ -20,6 +20,10 @@ Never request or display access tokens, passwords or certificate secrets.
 Read `company` before working with records and confirm the selected company
 with the user. Its kind must be `freelancer` (an autónomo) or `company` (an
 empresa). If it is the wrong company, reconnect and select the intended one.
+`company` also lists the tickets the person filed from this company
+(`tickets`), open or closed in the last 30 days, ten at most, each with its
+`status` and, once the team closes it with an answer, its `resolution_note`
+(empty until then): read it again to see whether the team answered.
 If the host still shows an old tool catalog, refresh the connection and start
 a new conversation. Configuration alone is not a successful connection.
 
@@ -68,11 +72,25 @@ ticket or send the person to manual cleanup when they are listed.
 
 Read actions of mixed families use the listed `*_read` tool: `contacts_read`,
 `invoices_read`, `expenses_read`, `income_read`, `accounting_read`, `bank_read`,
-`bank_statements_read`, `book_imports_read`, `gestiones_read`,
-`documents_read` and `fiscal_profile_read`. The base name lists change
+`bank_statements_read`, `book_imports_read`, `payroll_read`, `gestiones_read`,
+`documents_read`, `fiscal_profile_read` and `mcp_servers_read`. The base name lists change
 actions. Read-only families such as `taxes` keep their names. Use only the action enums
 advertised to this connection; the server applies the same company, role and
 plan gates to every call. Reading a version never authorizes changing it.
+
+`mcp_servers` and `connect_app` add connections to Melso itself, which Melso's
+own agent uses in its chat, not this client. `mcp_servers` adds a remote MCP
+server by its https URL, Holded by its name, read only, so Melso's agent
+brings the company's contacts, invoices and expenses from Holded, or Qonto by
+its name, read only, so Melso's agent reads the company's bank: accounts,
+movements, statements, receipts and invoices (`mcp_servers_read` lists the
+servers). Before Qonto's first sign-in an owner or an admin of the company's
+Qonto adds Melso's address in Qonto once: the answer gives the step in
+`before_sign_in` and the address in `redirect_url`. `connect_app` asks the
+person to connect an app such as their Gmail. The person signs in on Melso's
+web app with the returned `url`; never ask them for an API key, token or
+client secret. Only the company's owner or an admin adds or signs in, and
+neither tool is listed while setup is pending or a company's plan is unpaid.
 
 `invoices_read` and `expenses_read` `list` accept `q`, `document_number`,
 `contact_id`, inclusive issue-date bounds `start_date`/`end_date`, due-date
@@ -88,12 +106,16 @@ payments; they do not prove a bank transfer.
 Lists return summaries under `invoices` or `expenses`, `has_more` and
 `next_cursor`. Follow every page needed to answer, retaining the same filters;
 never call a partial page a complete total. Use `get` for full fiscal evidence
-and the invoice version needed for issuance. Each action's JSON Schema carries
-its required fields; structured results advertise their available output
-contracts. A structured error provides `code`, `message`, optional `field`,
+and the invoice version needed for issuance. Each tool's description lists its
+actions' fields (`*` required); structured results advertise their available
+output contracts. A structured error provides `code`, `message`, optional `field`,
 `retryable` and `next_action`. On version conflict, read again and obtain fresh
 authorization. On an uncertain provider response, check the existing operation;
-never create a replacement invoice or blindly retry a mutation.
+never create a replacement invoice or blindly retry a mutation. `invoices`
+`void` cancels an issued invoice that should never have existed (issued twice,
+a test, an operation that never happened) only when the owner asks, with the
+version from `get` and the owner's reason; a wrong amount, a paid invoice or
+one in an approved or filed quarter needs `correct` instead.
 
 ## Records and documents
 
@@ -114,12 +136,24 @@ never create a replacement invoice or blindly retry a mutation.
   If the host cannot transfer the file, share the returned `web_upload_url`
   for the person to upload it in Melso. Do not claim a document was recorded
   until the tool confirms the resulting record.
-- Invoicing with Melso is a module that can be switched off. When `invoices`
-  is not listed, say that this connection cannot create or issue invoices and
-  do not offer to.
+- `invoices` and `payments` are listed on a plan with invoicing, with or
+  without VERI*FACTU, as on the company's invoices page. Without VERI*FACTU an
+  issued invoice gets its number and PDF, `verifactu_status` is `none` and no
+  record reaches the AEAT. When `prepare` or `issue` answers
+  `invoicing_not_ready`, its message says why. When it names fiscal profile
+  fields (`fiscal_profile_read` `get` lists them in `invoice_missing`, for the
+  owner or an admin), complete them with `fiscal_profile` `update` and try
+  again; otherwise (a certificate the owner authorizes again on the invoices
+  page, a territory Melso does not issue in, VERI*FACTU out of reach) tell
+  the person what it says and do not retry. Melso's team never issues for the
+  company: do not file a ticket for an invoice.
 - Create and save invoices with `invoices` `prepare`, for a customer from
-  `contacts`. Ask only for missing customer, line-item or fiscal information
-  and show the saved draft's totals.
+  `contacts` (`upsert` a new one first), with the `issue_date`, `lines` (each
+  with its `vat_rate`) and, for an autónomo's professional activity,
+  `irpf_rate`. `from_invoice_id` repeats an earlier invoice: its customer,
+  lines, IRPF and notes, each replaced by a field given. The series is the
+  fiscal profile's `invoice_series`. Ask only for missing customer, line-item
+  or fiscal information and show the saved draft's totals.
   When the owner asks to issue that invoice and `issue` is listed, use its
   `id` and exact saved `version` as `expected_version`; no web visit is needed.
   Issuance uses Melso's configured service and may deliver the invoice through
@@ -131,8 +165,29 @@ never create a replacement invoice or blindly retry a mutation.
   connection still requires web approval. Preparing a draft does not issue it.
   `payments` `mark_paid` records that an issued invoice was paid; it does not
   collect money or transfer funds.
-- An expense or income covered by an approved or filed return cannot be
-  deleted. Do not work around that restriction.
+- An expense or income covered by a return Melso approved or filed cannot be
+  deleted; one recorded as filed outside Melso does not stop it. Do not work
+  around that restriction.
+- For company bookkeeping, use `accounting` `automate` after importing or
+  changing sources, or to bring the books up to date. It maps eligible EUR
+  banks, reconciles exact unambiguous matches, posts validated source entries
+  and appends dated corrections in open periods. Omit year (or use 0) for all
+  history; repeat only while `has_more` is true. Report actual saved counts and
+  resolve the returned `blocked` evidence with available tools. Automation
+  needs accounting access; source edits keep their own plan requirements.
+- Read `accounting_read` `proposals` for a year and follow every `next_cursor`
+  before calling an asiento missing. Compare source IDs with the posted
+  journal and original records, including drafts and imported coverage. Never
+  duplicate an existing source with a manual entry. Saved manual drafts are
+  excluded from bulk automation: finish a deliberately prepared adjustment
+  with `accounting` `post`, `source_type` `manual`, its exact id/fingerprint and a stable
+  `operation_key`. No raw lines or other source types are accepted; those use `automate` with its readiness checks. Journal reads never post;
+  year-end close/reopen and period locks remain separate reviewed operations.
+- Research remaining bank matches from original evidence and authorized
+  connected apps; use each document's fresh fingerprint in
+  `documents[].expected_fingerprint`. Never invent an exchange rate, bank
+  ownership or missing business fact, and never replace a foreign invoice's
+  original amount with its bank payment. Ask only for facts still missing.
 
 ## Taxes and Gestiones
 
@@ -161,6 +216,7 @@ never create a replacement invoice or blindly retry a mutation.
 - Cancel an unfiled case only after the person confirms; its history remains.
   Use `support_tickets_create` for a requested Melso support question or work
   that no listed tool covers, with `type: service_request` for service work.
+  The team's answer arrives in `company` `tickets` (`resolution_note`).
 
 Report what the tools confirmed, the resulting record or case and any review
 link or missing information. Keep preparation, customer approval,

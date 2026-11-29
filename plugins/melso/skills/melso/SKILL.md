@@ -72,10 +72,38 @@ A member of the firm sees only the clients assigned to them. The firm works
 as its staff do in Melso's console: it never issues a client's invoices nor
 approves, files or pays a client's returns; those stay the client's. A
 client's agent switched off stops Melso's chat for that client, not this
-connection. When the firm's plan is unpaid, only reads are available.
+connection. When the firm's plan is unpaid, only reads are available. The
+firm's server introduces itself as `melso-gestoria` («Melso para
+gestorías»), so a client connected to both tells it from the company's
+`melso`.
 
 A connection granted only `mcp:read` lists and runs read tools only; a change
 answers `read_only_connection`.
+
+## Confirmations, chat and large files
+
+Some changes run only once the person confirms them: the first call answers
+`confirmation_required` with what it will do and a `confirmation_token`. Tell
+the person exactly that, and only after they say yes repeat the same call,
+with the same arguments, adding `confirmation_token`. A token lasts five
+minutes and serves that one call; changed arguments need a new one. Never
+confirm on the person's behalf. Issuing and voiding an invoice stay with the
+company's owner, and a member does not post, close or reopen the books, remit
+or cancel SEPA payments or delete records.
+
+`chat` writes in the person's own chat with Melso, as their AI's message, and
+waits for the agent's answer; when it takes longer, `chat_read` reads it with
+the id it gave. Use it for what the person would ask Melso's agent, not for a
+Gestión to Melso's team.
+
+A file above 256 KB comes as `download_url`, a link that works for five
+minutes for this connection only, instead of `content_base64`: fetch it at
+once.
+
+The Renta answers `tax_service_required` with `payment_url` when the person
+has no plan with Melso's tax service: share the link. With Nóminas switched
+off in the company's modules, payroll answers `payroll_module_off`; the
+company's gestor keeps it.
 
 ## Fiscal tool contracts and queries
 

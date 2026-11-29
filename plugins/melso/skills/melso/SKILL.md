@@ -18,8 +18,11 @@ OAuth and chooses one company; another company needs another connection.
 Never request or display access tokens, passwords or certificate secrets.
 
 Read `company` before working with records and confirm the selected company
-with the user. Its kind must be `freelancer` (an autónomo) or `company` (an
-empresa). If it is the wrong company, reconnect and select the intended one.
+with the user. Its kind is `freelancer` (an autónomo) or `company` (an
+empresa). A gestoría connects to the same server and selects its firm: it has
+no `company` tool, and its first call is `clients_read` `list` (see "A
+gestoría's connection" below). If it is the wrong company, reconnect and
+select the intended one.
 `company` also lists the tickets the person filed from this company
 (`tickets`), open or closed in the last 30 days, ten at most, each with its
 `status` and, once the team closes it with an answer, its `resolution_note`
@@ -40,7 +43,8 @@ test.
 If `company` reports `onboarding`, an autónomo's setup is pending: use the
 authenticated setup link provided by Melso or guide the owner to the web app's
 setup for that company. While setup is pending, only `company`,
-`fiscal_profile_read`, `fiscal_profile` and `support_tickets_create` are listed.
+`fiscal_profile_read`, `fiscal_profile`, `connect_app` and
+`support_tickets_create` are listed; only the owner completes the setup.
 
 An empresa that already exists can sign itself up on Melso's web app and pay
 its plan there, with nobody from the Melso team in between; companies the team
@@ -56,6 +60,22 @@ paid separately. For any other company without a plan that includes the tools,
 record reads can remain available and a Gestión draft can still be saved.
 Use the advertised action enums to determine what is available.
 
+
+## A gestoría's connection
+
+A gestoría's staff connect the firm, not a client. The firm's tools are
+`clients_read` (`list`, with `search` and `next_cursor`, and `get`, with the
+client's fiscal profile and what is missing), `clients` (create, update,
+invite the owner, archive and unarchive) and `obligations`. Every other tool
+works in one client and takes `client`, the id `clients_read` `list` gives.
+A member of the firm sees only the clients assigned to them. The firm works
+as its staff do in Melso's console: it never issues a client's invoices nor
+approves, files or pays a client's returns; those stay the client's. A
+client's agent switched off stops Melso's chat for that client, not this
+connection. When the firm's plan is unpaid, only reads are available.
+
+A connection granted only `mcp:read` lists and runs read tools only; a change
+answers `read_only_connection`.
 
 ## Fiscal tool contracts and queries
 
@@ -90,7 +110,8 @@ Qonto adds Melso's address in Qonto once: the answer gives the step in
 person to connect an app such as their Gmail. The person signs in on Melso's
 web app with the returned `url`; never ask them for an API key, token or
 client secret. Only the company's owner or an admin adds or signs in, and
-neither tool is listed while setup is pending or a company's plan is unpaid.
+`mcp_servers` is not listed while setup is pending, and neither tool while a
+company's plan is unpaid.
 
 `invoices_read` and `expenses_read` `list` accept `q`, `document_number`,
 `contact_id`, inclusive issue-date bounds `start_date`/`end_date`, due-date

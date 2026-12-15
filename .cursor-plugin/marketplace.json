@@ -1,0 +1,17 @@
+{
+  "name": "melso",
+  "owner": {
+    "name": "Melso"
+  },
+  "metadata": {
+    "description": "Melso plugins: expenses, income, taxes and Gestiones."
+  },
+  "plugins": [
+    {
+      "name": "melso",
+      "source": "./plugins/melso",
+      "description": "Work with your company's expenses, income, taxes and Gestiones in Melso.",
+      "homepage": "https://melso.ai/mcp"
+    }
+  ]
+}

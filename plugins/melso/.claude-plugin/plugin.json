@@ -1,8 +1,8 @@
 {
   "name": "melso",
-  "version": "0.2.7",
+  "version": "0.2.9",
   "displayName": "Melso",
-  "description": "Work with your company's expenses, income, taxes and Gestiones in Melso.",
+  "description": "Self-driving accounting, tax and payroll",
   "author": {
     "name": "Melso",
     "url": "https://melso.ai"

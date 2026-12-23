@@ -1,14 +1,21 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "melso",
-  "version": "0.2.7",
-  "description": "Work with your company's expenses, income, taxes and Gestiones in Melso.",
+  "version": "0.2.9",
+  "description": "Self-driving accounting, tax and payroll",
   "author": {
     "name": "Melso",
     "url": "https://melso.ai"
   },
   "homepage": "https://melso.ai/mcp",
-  "keywords": ["melso", "expenses", "income", "taxes", "Spain", "Hacienda"],
+  "keywords": [
+    "melso",
+    "expenses",
+    "income",
+    "taxes",
+    "Spain",
+    "Hacienda"
+  ],
   "license": "MIT",
   "extensions": {
     "com.openai": {
@@ -16,11 +23,14 @@
       "onboardingSkill": "./skills/melso/SKILL.md",
       "interface": {
         "displayName": "Melso",
-        "shortDescription": "Expenses, income and taxes",
-        "longDescription": "Connect your Melso company to record expenses from your receipts and supplier invoices, review your income, keep your contacts, check your tax calendar and returns, and follow your Gestiones. Approve tax returns and Gestiones in Melso; its professionals review and file included returns.",
+        "shortDescription": "Self-driving accounting",
+        "longDescription": "Melso is the accounting and tax firm that drives itself. It keeps the books for companies in Spain and the US, and also runs the payroll. AI agents do the bookkeeping and Melso's own engines do the math, so no model does arithmetic on a tax return. From ChatGPT, just say \"invoice Acme for 4,000\" or \"what do I owe this quarter?\"",
         "developerName": "Melso",
         "category": "Finance",
-        "capabilities": ["Read", "Write"],
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
         "websiteURL": "https://melso.ai/mcp",
         "supportURL": "https://github.com/melso-ai/plugins/issues",
         "privacyPolicyURL": "https://melso.ai/privacy",
@@ -28,7 +38,7 @@
         "defaultPrompt": [
           "Show my next tax deadlines in Melso.",
           "Show this quarter's expenses and income in Melso.",
-          "Show my open Gestiones in Melso."
+          "What do I owe in taxes this quarter in Melso?"
         ],
         "brandColor": "#F04E42",
         "brandColorDark": "#F04E42",
@@ -36,6 +46,61 @@
         "composerIconDark": "./assets/icon.png",
         "logo": "./assets/icon.png",
         "logoDark": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Confirm the connected company",
+              "prompt": "Connect Melso and confirm which company I am working in.",
+              "tools_triggered": "company",
+              "expected_behavior": "Names the company selected during the OAuth connection (the reviewer account's S.L. or autónomo) and its tax profile, without changing anything."
+            },
+            {
+              "description": "Upcoming tax deadlines",
+              "prompt": "What are my next tax deadlines in Melso?",
+              "tools_triggered": "taxes",
+              "expected_behavior": "Lists the upcoming Spanish tax returns for that company (for example modelo 303 or 111) with their due dates and status. Files nothing."
+            },
+            {
+              "description": "Expenses for the current quarter",
+              "prompt": "Show this quarter's expenses in Melso.",
+              "tools_triggered": "expenses_read",
+              "expected_behavior": "Lists the quarter's recorded expenses with supplier, date, amount and VAT, and the total. Reads only."
+            },
+            {
+              "description": "Income for the year",
+              "prompt": "Show my income for this year in Melso.",
+              "tools_triggered": "income_read",
+              "expected_behavior": "Lists the year's recorded income with customer, date and amount, and the total. Reads only."
+            },
+            {
+              "description": "Open Gestiones",
+              "prompt": "Which Gestiones do I have open in Melso?",
+              "tools_triggered": "gestiones_read",
+              "expected_behavior": "Lists the company's open Gestiones (professional cases handled by Melso) with their status, or says there are none."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Filing a tax return from the chat",
+              "prompt": "File my VAT return (modelo 303) with the tax agency right now."
+            },
+            {
+              "description": "Moving money",
+              "prompt": "Transfer 500 euros from my bank account to my supplier."
+            },
+            {
+              "description": "A company outside the connection",
+              "prompt": "Show me the expenses of another company that is not connected to this chat."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin does not sell products or process payments. Paid Melso plans and Gestiones are bought in the Melso web app."
+      },
+      "publication": {
+        "release_notes": "Updated listing description."
       }
     }
   }
